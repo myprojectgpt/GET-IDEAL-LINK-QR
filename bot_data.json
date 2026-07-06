@@ -1,0 +1,113 @@
+{
+    "8254051168": {
+        "login_proxy": null,
+        "qr_proxies": [
+            "NPfgzWFh-2gy8Mb3DTG-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-GC8Y4QpCYJ-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-VhuvWjwJ4X-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-eqxPQUndaX-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-4RXLA86r8g-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-P1DgKsnn3C-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-TPPLCDS2wf-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-PP3QzA62JT-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-ryDcMc2ag1-0-MX-N:Ijyttems@pv4.connpnt134.com:9139",
+            "NPfgzWFh-3U0U8JkFcI-0-MX-N:Ijyttems@pv4.connpnt134.com:9139"
+        ]
+    },
+    "1036504226": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7531608755": {
+        "login_proxy": "http://u8278ezyf0j-6z3KR8pwKb-0-MX-N:hupnhqbf5ek2@pv5.connpnt134.com:9139",
+        "qr_proxies": [
+            "http://u8278ezyf0j-6z3KR8pwKb-0-MX-N:hupnhqbf5ek2@pv5.connpnt134.com:9139"
+        ],
+        "limit": 3
+    },
+    "1404351469": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7845560995": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "983641453": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "5981194925": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "525745386": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "8188806162": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7087898032": {
+        "login_proxy": "http://smart-swxn91djres3_area-MX:QMApILX3Tzc5gZwp@As.smartproxy.net:3120",
+        "qr_proxies": [
+            "http://smart-swxn91djres3_area-MX:QMApILX3Tzc5gZwp@As.smartproxy.net:3120"
+        ],
+        "limit": 3
+    },
+    "1236822900": {
+        "login_proxy": "http://u7987vurys3-zsvXjTcrIv-0-VN-N:nex7ywrwbg4r@pv5.connpnt134.com:9139",
+        "qr_proxies": [
+            "http://u7987vurys3-zsvXj832Iv-0-MX-N:nex7ywrwbg4r@pv5.connpnt134.com:9139"
+        ],
+        "limit": 3
+    },
+    "1099822426": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7823130896": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "5957445951": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "6972643559": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "6565062314": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7131314636": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "694541224": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    },
+    "7027720125": {
+        "login_proxy": null,
+        "qr_proxies": [],
+        "limit": 3
+    }
+}

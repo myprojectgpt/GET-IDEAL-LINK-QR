@@ -1,4 +1,4 @@
-/* gpt_signup_hybrid — UPI QR tab logic.
+/* gpt_signup_hybrid — iDEAL QR tab logic.
    Job item compact 1-row giống Get Session. Click icon QR → mở modal full-size. */
 (() => {
   'use strict';

@@ -196,6 +196,58 @@
   }
 
   // ── Load from backend ──────────────────────────────────────────────────
+  
+  // ── Multi-Token Management ──
+  function loadTokens() {
+    api("/api/auth/tokens").then(data => {
+      let html = "";
+      data.tokens.forEach(t => {
+        let status = "Aktif ✅";
+        let color = "badge-success";
+        if (t.expired) { status = "Kedaluwarsa ❌"; color = "badge-danger"; }
+        else if (t.expires_at) {
+          let dt = new Date(t.expires_at * 1000).toLocaleString('id-ID');
+          status = "Sampai " + dt;
+        }
+        
+        let tokenPart = t.token.substring(0,8) + "...";
+        if (t.note === "Master Token") { tokenPart = "*****"; }
+        
+        html += `<tr>
+            <td><strong>${escHtml(t.note)}</strong></td>
+            <td><code title="${escHtml(t.token)}" style="cursor:pointer;" onclick="navigator.clipboard.writeText('${escHtml(t.token)}'); alert('Token dicopy!');">${tokenPart}</code></td>
+            <td><span class="badge ${color}">${status}</span></td>
+            <td>${t.note !== "Master Token" ? `<button class="btn btn-ghost btn-small" onclick="revokeToken('${escHtml(t.token)}')">Hapus</button>` : `<span class="muted">Master</span>`}</td>
+        </tr>`;
+      });
+      document.getElementById("token-list-tbody").innerHTML = html;
+    }).catch(err => {
+      let tbody = document.getElementById("token-list-tbody");
+      if(tbody) tbody.innerHTML = `<tr><td colspan="4" class="muted">Gagal memuat: ${err.message}</td></tr>`;
+    });
+  }
+
+  window.revokeToken = function(token) {
+    if(!confirm("Yakin ingin menghapus dan memblokir token ini?")) return;
+    api(`/api/auth/tokens/${encodeURIComponent(token)}`, { method: "DELETE" })
+      .then(() => { loadTokens(); alert("Token berhasil dicabut!"); })
+      .catch(err => alert("Gagal: " + err.message));
+  };
+
+  document.getElementById("btn-create-token")?.addEventListener("click", () => {
+    const note = document.getElementById("new-token-note").value.trim() || "User Baru";
+    const hours = parseInt(document.getElementById("new-token-hours").value, 10);
+    const payload = { note: note, expire_hours: isNaN(hours) ? null : hours };
+    
+    api("/api/auth/tokens", { method: "POST", body: JSON.stringify(payload) })
+      .then(res => {
+         document.getElementById("new-token-note").value = "";
+         document.getElementById("new-token-hours").value = "";
+         loadTokens();
+         prompt("Sukses! Simpan token ini baik-baik. Token ini bisa digunakan dengan link publik ?token=...", res.token);
+      }).catch(err => alert("Gagal membuat token: " + err.message));
+  });
+
   function load() {
     loadLoginFlow();
     return api("/api/proxy/pool")
@@ -583,6 +635,7 @@
     dom.navItems.forEach(function (btn) {
       btn.addEventListener("click", function () {
         activateSection(btn.dataset.settingsSection);
+        if (btn.dataset.settingsSection === "tokens") { loadTokens(); }
         if (btn.dataset.settingsSection === "tunnel") {
           refreshTunnelStatus();
         }

@@ -29,6 +29,8 @@ from __future__ import annotations
 import logging
 import os
 import secrets
+import json
+import time
 from typing import Final
 
 from fastapi import HTTPException, Request
@@ -114,16 +116,49 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
-def require_token(request: Request) -> None:
-    """FastAPI dependency: raise 401 nếu token sai/thiếu.
+def get_valid_tokens() -> dict:
+    from db import get_engine, get_settings_repo
+    import json
+    try:
+        engine = get_engine()
+        repo = get_settings_repo(engine)
+        master = repo.get(_SETTINGS_KEY)
+        
+        conn = engine.raw_connection()
+        row = conn.execute("SELECT value FROM settings WHERE key = ?", ("web.auth_tokens",)).fetchone()
+        tokens_json = row["value"] if row and row["value"] else None
+        
+        if not master:
+            master = _generate()
+            repo.set(_SETTINGS_KEY, master)
+            
+        if not tokens_json:
+            tokens = {master: {"expires_at": None, "note": "Master Token"}}
+            with engine.get_connection() as c:
+                c.execute("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", ("web.auth_tokens", json.dumps(tokens)))
+            return tokens
+            
+        tokens = json.loads(tokens_json)
+        if master not in tokens:
+            tokens[master] = {"expires_at": None, "note": "Master Token"}
+        return tokens
+    except Exception as e:
+        return {get_token(): {"expires_at": None, "note": "Master Token"}}
 
-    Constant-time compare để tránh timing oracle.
-    """
-    expected = get_token()
+def require_token(request: Request) -> None:
     provided = _extract_token(request)
-    if not provided or not secrets.compare_digest(provided, expected):
-        raise HTTPException(
-            status_code=401,
-            detail="missing or invalid auth token",
-            headers={"WWW-Authenticate": "Token"},
-        )
+    if not provided:
+        raise HTTPException(status_code=401, detail="missing auth token", headers={"WWW-Authenticate": "Token"})
+        
+    env_master = os.environ.get(_ENV_KEY, "").strip()
+    if env_master and secrets.compare_digest(provided, env_master):
+        return
+        
+    tokens = get_valid_tokens()
+    if provided not in tokens:
+        secrets.compare_digest("dummy", "dummy")
+        raise HTTPException(status_code=401, detail="invalid auth token", headers={"WWW-Authenticate": "Token"})
+        
+    expires_at = tokens[provided].get("expires_at")
+    if expires_at is not None and time.time() > expires_at:
+        raise HTTPException(status_code=401, detail="auth token expired", headers={"WWW-Authenticate": "Token"})

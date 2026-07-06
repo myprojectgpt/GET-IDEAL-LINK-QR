@@ -1692,14 +1692,19 @@ def _parse_autoreg_config(
 
 
 @app.get("/", response_class=HTMLResponse)
-async def index() -> HTMLResponse:
+async def index(request: Request) -> HTMLResponse:
     html_path = _STATIC_DIR / "index.html"
-    # Chỉ embed token khi bind loopback — non-loopback yêu cầu user truyền token
-    # qua URL ?token=... hoặc nhập thủ công (tránh leak token cho bất kỳ LAN client nào).
-    embedded_token = get_token() if _is_loopback_bind_enabled() else ""
+    
+    # KEAMANAN MUTLAK: Tidak ada penyematan token otomatis!
+    embedded_token = ""
+    
+    # CACHE BUSTER: Memaksa Cloudflare & Browser memuat tampilan iDEAL terbaru
+    import time
+    new_asset_version = str(int(time.time()))
+    
     html = (
         html_path.read_text(encoding="utf-8")
-        .replace("__ASSET_VERSION__", _asset_version())
+        .replace("__ASSET_VERSION__", new_asset_version)
         .replace("__AUTH_TOKEN__", embedded_token)
         .replace("__HIDE_REG__", "1" if _hide_reg_enabled() else "0")
     )
@@ -2252,3 +2257,154 @@ if _STATIC_DIR.exists():
 from .icloud_routes import build_icloud_router  # noqa: E402
 
 app.include_router(build_icloud_router())
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Multi-Token API Endpoint
+# ─────────────────────────────────────────────────────────────────────
+
+class AddTokenRequest(BaseModel):
+    note: str = Field(default="", description="Nama Pengguna")
+    expire_hours: int | None = Field(default=None, description="Berlaku berapa jam? Null=selamanya")
+
+@app.get("/api/auth/tokens")
+async def list_tokens() -> JSONResponse:
+    from .auth import get_valid_tokens
+    import time
+    tokens = get_valid_tokens()
+    now = time.time()
+    result = []
+    for token, data in tokens.items():
+        expired = False
+        exp = data.get("expires_at")
+        if exp is not None and now > exp:
+            expired = True
+        result.append({
+            "token": token,
+            "note": data.get("note", ""),
+            "expires_at": exp,
+            "expired": expired
+        })
+    return JSONResponse({"tokens": result})
+
+@app.post("/api/auth/tokens")
+async def create_token(payload: AddTokenRequest) -> JSONResponse:
+    from db import get_engine
+    from .auth import _generate, get_valid_tokens
+    import time
+    import json
+    
+    tokens = get_valid_tokens()
+    new_token = _generate()
+    
+    expires_at = None
+    if payload.expire_hours:
+        expires_at = time.time() + (payload.expire_hours * 3600)
+        
+    tokens[new_token] = {
+        "note": payload.note,
+        "expires_at": expires_at
+    }
+    
+    engine = get_engine()
+    with engine.get_connection() as conn:
+        encoded = json.dumps(tokens, ensure_ascii=False)
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+            ("web.auth_tokens", encoded)
+        )
+    return JSONResponse({"token": new_token, "note": payload.note, "expires_at": expires_at})
+
+@app.delete("/api/auth/tokens/{token}")
+async def revoke_token(token: str) -> JSONResponse:
+    from db import get_engine, get_settings_repo
+    from .auth import get_valid_tokens, _SETTINGS_KEY
+    import json
+    
+    engine = get_engine()
+    repo = get_settings_repo(engine)
+    master = repo.get(_SETTINGS_KEY)
+    
+    if token == master:
+        raise HTTPException(400, "Tidak dapat menghapus Master Token")
+        
+    tokens = get_valid_tokens()
+    if token not in tokens:
+        raise HTTPException(404, "Token tidak ditemukan")
+        
+    del tokens[token]
+    with engine.get_connection() as conn:
+        encoded = json.dumps(tokens, ensure_ascii=False)
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+            ("web.auth_tokens", encoded)
+        )
+    return JSONResponse({"ok": True})
+# ─────────────────────────────────────────────────────────────────────
+
+class AddTokenRequest(BaseModel):
+    note: str = Field(default="", description="Nama Pengguna")
+    expire_hours: int | None = Field(default=None, description="Berlaku berapa jam? Null=selamanya")
+
+@app.get("/api/auth/tokens")
+async def list_tokens() -> JSONResponse:
+    from .auth import get_valid_tokens
+    import time
+    tokens = get_valid_tokens()
+    now = time.time()
+    result = []
+    for token, data in tokens.items():
+        expired = False
+        exp = data.get("expires_at")
+        if exp is not None and now > exp:
+            expired = True
+        result.append({
+            "token": token,
+            "note": data.get("note", ""),
+            "expires_at": exp,
+            "expired": expired
+        })
+    return JSONResponse({"tokens": result})
+
+@app.post("/api/auth/tokens")
+async def create_token(payload: AddTokenRequest) -> JSONResponse:
+    from db import get_engine, get_settings_repo
+    from .auth import _generate, get_valid_tokens
+    import time
+    import json
+    
+    tokens = get_valid_tokens()
+    new_token = _generate()
+    
+    expires_at = None
+    if payload.expire_hours:
+        expires_at = time.time() + (payload.expire_hours * 3600)
+        
+    tokens[new_token] = {
+        "note": payload.note,
+        "expires_at": expires_at
+    }
+    
+    repo = get_settings_repo(get_engine())
+    repo.set("web.auth_tokens", json.dumps(tokens))
+    return JSONResponse({"token": new_token, "note": payload.note, "expires_at": expires_at})
+
+@app.delete("/api/auth/tokens/{token}")
+async def revoke_token(token: str) -> JSONResponse:
+    from db import get_engine, get_settings_repo
+    from .auth import get_valid_tokens, _SETTINGS_KEY
+    import json
+    
+    repo = get_settings_repo(get_engine())
+    master = repo.get(_SETTINGS_KEY)
+    
+    if token == master:
+        raise HTTPException(400, "Tidak dapat menghapus Master Token")
+        
+    tokens = get_valid_tokens()
+    if token not in tokens:
+        raise HTTPException(404, "Token tidak ditemukan")
+        
+    del tokens[token]
+    repo.set("web.auth_tokens", json.dumps(tokens))
+    return JSONResponse({"ok": True})
